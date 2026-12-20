@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DidaktischerBauplan",
+  "description": "Didaktische Planung, Reduktion und Zeitbudget von Agent 2 (Didaktik-Architekt).",
+  "type": "object",
+  "required": [
+    "titel_der_lerneinheit",
+    "untertitel_motivation",
+    "lernziele",
+    "didaktische_reduktion",
+    "zeit_und_mengenbudget",
+    "abschnitts_bauplan",
+    "modus_spezifische_vorgaben"
+  ],
+  "properties": {
+    "titel_der_lerneinheit": { "type": "string" },
+    "untertitel_motivation": { "type": "string" },
+    "lernziele": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "anforderungsbereich",
+          "operator",
+          "zielformulierung_schueler",
+          "zielformulierung_lehrer"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "anforderungsbereich": {
+            "type": "string",
+            "enum": ["AFB_I", "AFB_II", "AFB_III"]
+          },
+          "operator": { "type": "string" },
+          "zielformulierung_schueler": { "type": "string" },
+          "zielformulierung_lehrer": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "didaktische_reduktion": {
+      "type": "object",
+      "required": [
+        "fokus_kernbotschaft",
+        "bewusst_weggelassen",
+        "sprachliche_leitlinien"
+      ],
+      "properties": {
+        "fokus_kernbotschaft": { "type": "string" },
+        "bewusst_weggelassen": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string" }
+        },
+        "sprachliche_leitlinien": {
+          "type": "object",
+          "required": ["max_wortanzahl_pro_satz", "ansprache", "stil_hinweise"],
+          "properties": {
+            "max_wortanzahl_pro_satz": { "type": "integer" },
+            "ansprache": { "type": "string", "enum": ["Du", "Sie"] },
+            "stil_hinweise": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "zeit_und_mengenbudget": {
+      "type": "object",
+      "required": [
+        "gesamt_minuten",
+        "einstieg_minuten",
+        "erarbeitung_minuten",
+        "uebung_und_test_minuten",
+        "sicherung_reflexion_minuten",
+        "max_woerter_lerntext_gesamt",
+        "anzahl_lernabschnitte",
+        "anzahl_kernaufgaben",
+        "begruendung_zeitrechnung"
+      ],
+      "properties": {
+        "gesamt_minuten": { "type": "integer" },
+        "einstieg_minuten": { "type": "integer" },
+        "erarbeitung_minuten": { "type": "integer" },
+        "uebung_und_test_minuten": { "type": "integer" },
+        "sicherung_reflexion_minuten": { "type": "integer" },
+        "max_woerter_lerntext_gesamt": { "type": "integer" },
+        "anzahl_lernabschnitte": { "type": "integer", "minimum": 2, "maximum": 5 },
+        "anzahl_kernaufgaben": { "type": "integer", "minimum": 3, "maximum": 8 },
+        "begruendung_zeitrechnung": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "abschnitts_bauplan": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": [
+          "abschnitt_nr",
+          "ueberschrift",
+          "zugeordnete_lernziele",
+          "max_woerter",
+          "inhaltsfokus",
+          "visualisierungs_typ"
+        ],
+        "properties": {
+          "abschnitt_nr": { "type": "integer" },
+          "ueberschrift": { "type": "string" },
+          "zugeordnete_lernziele": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "max_woerter": { "type": "integer" },
+          "inhaltsfokus": { "type": "string" },
+          "visualisierungs_typ": {
+            "type": "string",
+            "enum": ["svg", "schaubild_schritte", "vergleichstabelle", "keine"]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "modus_spezifische_vorgaben": {
+      "type": "object",
+      "required": [
+        "interaktiv_hinweise",
+        "druckfaehig_hinweise",
+        "schreibfeld_standard"
+      ],
+      "properties": {
+        "interaktiv_hinweise": { "type": "string" },
+        "druckfaehig_hinweise": { "type": "string" },
+        "schreibfeld_standard": {
+          "type": "string",
+          "enum": ["linien", "karo", "blanko"]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

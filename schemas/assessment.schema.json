@@ -1,0 +1,236 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "UebungenUndLernzielkontrolle",
+  "description": "Aufgaben, Differenzierung (Hilfekarten + Zusatzaufgaben) und Erwartungshorizont von Agent 4.",
+  "type": "object",
+  "required": [
+    "einleitungstext_aufgaben",
+    "gesamt_punkte",
+    "aufgaben",
+    "bewertungsschluessel",
+    "selbstreflexion_aussagen",
+    "lehrer_didaktik_hinweise"
+  ],
+  "properties": {
+    "einleitungstext_aufgaben": { "type": "string" },
+    "gesamt_punkte": { "type": "integer", "minimum": 4 },
+    "aufgaben": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "titel",
+          "lernziel_ref",
+          "anforderungsbereich",
+          "ist_zusatzaufgabe",
+          "punkte",
+          "dauer_minuten",
+          "typ",
+          "aufgabenstellung_interaktiv",
+          "aufgabenstellung_druck",
+          "mc_optionen",
+          "lueckentext_daten",
+          "zuordnung_paare",
+          "reihenfolge_elemente",
+          "richtig_falsch_aussagen",
+          "freitext_daten",
+          "hilfekarten",
+          "loesung"
+        ],
+        "properties": {
+          "id": { "type": "string" },
+          "titel": { "type": "string" },
+          "lernziel_ref": { "type": "string" },
+          "anforderungsbereich": {
+            "type": "string",
+            "enum": ["AFB_I", "AFB_II", "AFB_III"]
+          },
+          "ist_zusatzaufgabe": {
+            "type": "boolean",
+            "description": "True fuer optionale Knobel-/Sternchenaufgaben zur Differenzierung nach oben (zaehlt als Bonuspunkte oder Zusatz)."
+          },
+          "punkte": { "type": "integer", "minimum": 1 },
+          "dauer_minuten": { "type": "number" },
+          "typ": {
+            "type": "string",
+            "enum": [
+              "multiple_choice",
+              "lueckentext",
+              "zuordnung",
+              "reihenfolge",
+              "richtig_falsch",
+              "freitext"
+            ]
+          },
+          "aufgabenstellung_interaktiv": {
+            "type": "string",
+            "description": "Formulierung fuer das interaktive HTML-Modul."
+          },
+          "aufgabenstellung_druck": {
+            "type": "string",
+            "description": "Formulierung fuer das gedruckte Arbeitsblatt (niemals Klick-/Drag-Verweise!)."
+          },
+          "mc_optionen": {
+            "type": "array",
+            "description": "Nur gefuellt bei typ='multiple_choice', sonst leeres Array.",
+            "items": {
+              "type": "object",
+              "required": ["buchstabe", "text", "ist_korrekt", "feedback"],
+              "properties": {
+                "buchstabe": { "type": "string" },
+                "text": { "type": "string" },
+                "ist_korrekt": { "type": "boolean" },
+                "feedback": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "lueckentext_daten": {
+            "type": "object",
+            "description": "Gefuellt bei typ='lueckentext' (Platzhalter {1}, {2} im Text), sonst leere Strings/Arrays.",
+            "required": ["text_mit_platzhaltern", "luecken", "zusatz_ablenker_woerter"],
+            "properties": {
+              "text_mit_platzhaltern": { "type": "string" },
+              "luecken": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["nr", "korrekte_antwort", "akzeptierte_synonyme"],
+                  "properties": {
+                    "nr": { "type": "integer" },
+                    "korrekte_antwort": { "type": "string" },
+                    "akzeptierte_synonyme": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "zusatz_ablenker_woerter": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            },
+            "additionalProperties": false
+          },
+          "zuordnung_paare": {
+            "type": "array",
+            "description": "Gefuellt bei typ='zuordnung', sonst leeres Array.",
+            "items": {
+              "type": "object",
+              "required": ["links", "rechts"],
+              "properties": {
+                "links": { "type": "string" },
+                "rechts": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "reihenfolge_elemente": {
+            "type": "array",
+            "description": "In korrekter chronologischer/logischer Reihenfolge bei typ='reihenfolge', sonst leeres Array.",
+            "items": { "type": "string" }
+          },
+          "richtig_falsch_aussagen": {
+            "type": "array",
+            "description": "Gefuellt bei typ='richtig_falsch', sonst leeres Array.",
+            "items": {
+              "type": "object",
+              "required": ["aussage", "ist_richtig", "erklaerung"],
+              "properties": {
+                "aussage": { "type": "string" },
+                "ist_richtig": { "type": "boolean" },
+                "erklaerung": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "freitext_daten": {
+            "type": "object",
+            "description": "Gefuellt bei typ='freitext', sonst Standardwerte.",
+            "required": [
+              "schreibfeld_typ",
+              "druck_zeilen_anzahl",
+              "selbstcheck_kriterien"
+            ],
+            "properties": {
+              "schreibfeld_typ": {
+                "type": "string",
+                "enum": ["linien", "karo", "blanko"]
+              },
+              "druck_zeilen_anzahl": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 18
+              },
+              "selbstcheck_kriterien": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            },
+            "additionalProperties": false
+          },
+          "hilfekarten": {
+            "type": "array",
+            "description": "Bis zu 2 gestufte Tipps (Tipp 1: Denkanstoss, Tipp 2: Konkrete Strukturhilfe).",
+            "items": { "type": "string" }
+          },
+          "loesung": {
+            "type": "object",
+            "required": [
+              "kurzloesung_schueler",
+              "erwartungshorizont_lehrer",
+              "punkteverteilung",
+              "typischer_stolperstein"
+            ],
+            "properties": {
+              "kurzloesung_schueler": { "type": "string" },
+              "erwartungshorizont_lehrer": { "type": "string" },
+              "punkteverteilung": { "type": "string" },
+              "typischer_stolperstein": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "bewertungsschluessel": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["stufe", "ab_prozent", "rueckmeldung"],
+        "properties": {
+          "stufe": { "type": "string" },
+          "ab_prozent": { "type": "integer" },
+          "rueckmeldung": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "selbstreflexion_aussagen": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "string" }
+    },
+    "lehrer_didaktik_hinweise": {
+      "type": "object",
+      "required": [
+        "unterrichtseinsatz",
+        "differenzierung_tipps",
+        "haeufige_fehlerquellen"
+      ],
+      "properties": {
+        "unterrichtseinsatz": { "type": "string" },
+        "differenzierung_tipps": { "type": "string" },
+        "haeufige_fehlerquellen": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

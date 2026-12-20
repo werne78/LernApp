@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ValidierungsberichtSchuelerSimulator",
+  "description": "Ergebnis des Probe-Loesens durch Agent 5b (Schueler-Simulator ohne Loesungswissen).",
+  "type": "object",
+  "required": [
+    "persona",
+    "alle_kernaufgaben_mit_text_loesbar",
+    "geschaetzte_echte_dauer_minuten",
+    "aufgaben_durchlauf",
+    "unverstaendliche_stellen",
+    "konkrete_verbesserungswuensche"
+  ],
+  "properties": {
+    "persona": { "type": "string" },
+    "alle_kernaufgaben_mit_text_loesbar": { "type": "boolean" },
+    "geschaetzte_echte_dauer_minuten": { "type": "integer" },
+    "aufgaben_durchlauf": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "aufgabe_id",
+          "formulierte_schueler_antwort",
+          "empfundene_schwierigkeit",
+          "fehlt_wissen_im_lerntext",
+          "kommentar"
+        ],
+        "properties": {
+          "aufgabe_id": { "type": "string" },
+          "formulierte_schueler_antwort": { "type": "string" },
+          "empfundene_schwierigkeit": {
+            "type": "string",
+            "enum": ["leicht", "gut_machbar", "schwer", "unklar_oder_unloesbar"]
+          },
+          "fehlt_wissen_im_lerntext": { "type": "boolean" },
+          "kommentar": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "unverstaendliche_stellen": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "konkrete_verbesserungswuensche": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

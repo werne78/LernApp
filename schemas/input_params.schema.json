@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LernmaterialInputParams",
+  "description": "Eingabeparameter fuer die Erstellung einer personalisierten Lerneinheit.",
+  "type": "object",
+  "required": [
+    "thema",
+    "fach",
+    "schuljahr",
+    "schultyp",
+    "lerndauer_minuten",
+    "ausgabe_modus"
+  ],
+  "properties": {
+    "thema": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Konkretes fachliches Lernthema, z. B. 'Fotosynthese' oder 'Addition ungleichnamiger Brueche'."
+    },
+    "fach": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Unterrichtsfach, z. B. Biologie, Mathematik, Deutsch, Geschichte, Englisch, Physik."
+    },
+    "schuljahr": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 13,
+      "description": "Klassenstufe / Jahrgangsstufe (1 bis 13)."
+    },
+    "schultyp": {
+      "type": "string",
+      "enum": [
+        "Grundschule",
+        "Haupt-/Mittelschule",
+        "Realschule",
+        "Gymnasium",
+        "Gesamtschule",
+        "Berufsschule",
+        "Foerderschule"
+      ],
+      "description": "Schulform der Zielgruppe."
+    },
+    "lerndauer_minuten": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 240,
+      "description": "Geplante Netto-Bearbeitungszeit fuer die Schuelerinnen und Schueler in Minuten."
+    },
+    "ausgabe_modus": {
+      "type": "string",
+      "enum": [
+        "interaktiv",
+        "druckfaehig",
+        "beides"
+      ],
+      "description": "Steuert Didaktik, Aufgabenformate und Export: interaktives HTML-Modul, druckfaehiges DIN-A4-Arbeitsblatt (inkl. PDF) oder beides."
+    },
+    "kontext": {
+      "type": "string",
+      "default": "Alltagsnah und altersgerecht",
+      "description": "Lebensweltlicher Aufhaenger, Interessenbereich oder Rahmengeschichte (z. B. Fussball, Gaming, Kochen, Umwelt)."
+    },
+    "bundesland": {
+      "type": "string",
+      "default": "Allgemein (DACH)",
+      "description": "Bundesland oder Lehrplan-Region fuer passende Operatoren und Begrifflichkeiten."
+    },
+    "vorwissen": {
+      "type": "string",
+      "default": "Lehrplanuebliches Vorwissen der vorherigen Klassenstufe",
+      "description": "Vorkenntnisse, auf denen aufgebaut werden kann."
+    },
+    "differenzierung": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "dreistufig"
+      ],
+      "default": "dreistufig",
+      "description": "Bei 'dreistufig' werden gestufte Hilfekarten (Scaffolding) und mindestens eine vertiefende Knobel-/Zusatzaufgabe erzeugt."
+    },
+    "sprachniveau": {
+      "type": "string",
+      "enum": [
+        "regulaer",
+        "sprachsensibel_daz"
+      ],
+      "default": "regulaer",
+      "description": "Bei 'sprachsensibel_daz' werden kurze Saetze, aktive Verben und ein erweiterter Wortspeicher erzwungen."
+    },
+    "einsatzszenario": {
+      "type": "string",
+      "enum": [
+        "selbstlernen",
+        "unterricht_einzelarbeit",
+        "partner_gruppenarbeit",
+        "pruefungsvorbereitung"
+      ],
+      "default": "selbstlernen",
+      "description": "Didaktisches Einsatzszenario des Materials."
+    },
+    "ausschluesse": {
+      "type": "string",
+      "default": "",
+      "description": "Optionale Themen, Begriffe oder Aufgabentypen, die ausdruecklich NICHT behandelt werden sollen."
+    },
+    "web_recherche": {
+      "type": "string",
+      "enum": [
+        "aus",
+        "allowlist",
+        "offen"
+      ],
+      "default": "aus",
+      "description": "Steuert optionale abgesicherte Web-Recherche fuer Agent 1 (aus, nur Bildungs-Allowlist, oder offen mit SSRF-Schutz)."
+    },
+    "neu_generieren": {
+      "type": "boolean",
+      "default": false,
+      "description": "Wenn true, werden vorhandene Zwischen-Checkpoints im selben Paketordner ignoriert und alle Phasen komplett neu ausgefuehrt."
+    }
+  },
+  "additionalProperties": false
+}

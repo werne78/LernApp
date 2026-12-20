@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "RechercheFaktenbasis",
+  "description": "Strukturierte Faktenbasis von Agent 1 (Recherche-Agent).",
+  "type": "object",
+  "required": [
+    "kernthema_zusammenfassung",
+    "gesicherte_fakten",
+    "fachbegriffe",
+    "typische_fehlvorstellungen",
+    "kontext_ideen",
+    "zahlen_daten_beispiele"
+  ],
+  "properties": {
+    "kernthema_zusammenfassung": {
+      "type": "string",
+      "description": "Praegnante fachliche Zusammenfassung des Themas fuer Lehrkraefte."
+    },
+    "gesicherte_fakten": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["id", "aussage", "erklaerung", "relevanz"],
+        "properties": {
+          "id": { "type": "string" },
+          "aussage": { "type": "string" },
+          "erklaerung": { "type": "string" },
+          "relevanz": {
+            "type": "string",
+            "enum": ["kernwissen", "vertiefung"]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "fachbegriffe": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "required": ["begriff", "fachliche_definition", "schuelergerechte_erklaerung"],
+        "properties": {
+          "begriff": { "type": "string" },
+          "fachliche_definition": { "type": "string" },
+          "schuelergerechte_erklaerung": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "typische_fehlvorstellungen": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["fehlvorstellung", "warum_falsch", "wie_korrigieren"],
+        "properties": {
+          "fehlvorstellung": { "type": "string" },
+          "warum_falsch": { "type": "string" },
+          "wie_korrigieren": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "kontext_ideen": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["aufhaenger", "bezug_zum_thema", "konkrete_beispielsituation"],
+        "properties": {
+          "aufhaenger": { "type": "string" },
+          "bezug_zum_thema": { "type": "string" },
+          "konkrete_beispielsituation": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "zahlen_daten_beispiele": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "quellen": {
+      "type": "array",
+      "description": "Optionale belegte Web-Quellen aus abgesicherter Recherche.",
+      "items": {
+        "type": "object",
+        "required": ["titel", "url"],
+        "properties": {
+          "titel": { "type": "string" },
+          "url": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

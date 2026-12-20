@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ValidierungsberichtPruefer",
+  "description": "Fachlicher, didaktischer und formaler Pruefbericht von Agent 5a (Critic).",
+  "type": "object",
+  "required": [
+    "freigabe",
+    "qualitaets_score_0_bis_100",
+    "pruefpunkte",
+    "gefundene_maengel",
+    "staerken"
+  ],
+  "properties": {
+    "freigabe": { "type": "boolean" },
+    "qualitaets_score_0_bis_100": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "pruefpunkte": {
+      "type": "object",
+      "required": [
+        "faktentreue_ok",
+        "sprachniveau_altersgerecht_ok",
+        "zeit_und_wortbudget_ok",
+        "reduktion_eingehalten_ok",
+        "ausgabe_modus_regeln_ok",
+        "musterloesungen_korrekt_ok"
+      ],
+      "properties": {
+        "faktentreue_ok": { "type": "boolean" },
+        "sprachniveau_altersgerecht_ok": { "type": "boolean" },
+        "zeit_und_wortbudget_ok": { "type": "boolean" },
+        "reduktion_eingehalten_ok": { "type": "boolean" },
+        "ausgabe_modus_regeln_ok": { "type": "boolean" },
+        "musterloesungen_korrekt_ok": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "gefundene_maengel": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "schweregrad",
+          "ziel_komponente",
+          "ort",
+          "problem",
+          "korrekturauftrag"
+        ],
+        "properties": {
+          "schweregrad": {
+            "type": "string",
+            "enum": ["kritisch", "mittel", "hinweis"]
+          },
+          "ziel_komponente": {
+            "type": "string",
+            "enum": ["material", "assessment"]
+          },
+          "ort": { "type": "string" },
+          "problem": { "type": "string" },
+          "korrekturauftrag": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "staerken": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}
