@@ -20,7 +20,7 @@
 ---
 
 ## Voraussetzungen
-* **Windows 10/11** mit **Python 3.10+** im `PATH` (keine externen Python-Pakete erforderlich)
+* **Windows 10/11** – **kein vorinstalliertes Python erforderlich!** `install.bat` richtet automatisch eine eigene, lokale **Python-3.12-Embeddable-Runtime** unter `runtime/python/` ein (keine externen `pip`-Pakete, 100 % portabel).
 * Ein separat laufender **`llama.cpp` Server** (`llama-server`) auf `http://localhost:8080` (URL in den Einstellungen anpassbar). Empfohlen werden lokale Modelle ab 12B–32B Parametern (z. B. *Qwen 2.5/3 14B–32B* oder *Gemma 3 12B–27B*).
 * Optional: **Microsoft Edge** (auf Windows vorinstalliert) für den automatischen DIN-A4-PDF-Export.
 
@@ -28,18 +28,18 @@
 
 ## Schnellstart
 
-1. **`install.bat` ausführen** – prüft Python & Edge, legt `config.json` mit `http://localhost:8080/v1` an und führt die automatisierten Selbsttests aus.
-2. **`start.bat` ausführen** – startet die lokale Web-UI unter `http://127.0.0.1:8765` und öffnet sie automatisch im Browser.
+1. **`install.bat` ausführen** – lädt einmalig die lokale Python-3.12-Runtime nach `runtime/python/` (~11 MB), legt `config.json` mit `http://localhost:8080/v1` an und führt die automatisierten Selbsttests aus. Danach kann der gesamte Ordner portabel auf jeden Windows-PC kopiert werden.
+2. **`start.bat` ausführen** – startet die lokale Web-UI über die lokale Python-Runtime unter `http://127.0.0.1:8765` und öffnet sie automatisch im Browser.
 3. Im Tab **„1. Neues Lernmaterial“** Thema, Fach, Schuljahr, Schultyp, Lerndauer, Ausgabe-Modus, ggf. Ausschlüsse und Web-Recherche konfigurieren und auf **„Lernmaterial erstellen“** klicken.
 
 ### Alternativ per Kommandozeile (CLI)
 ```bash
-python cli.py --thema "Fotosynthese" --fach "Biologie" --schuljahr 6 --schultyp "Realschule" --dauer 45 --modus beides
+run_cli.bat --thema "Fotosynthese" --fach "Biologie" --schuljahr 6 --schultyp "Realschule" --dauer 45 --modus beides
 ```
 
 ### Tests ausführen
 ```bash
-python -m unittest discover -s tests -p "test_*.py" -v
+runtime\python\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```
 
 ---
@@ -47,9 +47,11 @@ python -m unittest discover -s tests -p "test_*.py" -v
 ## Projektstruktur
 ```text
 LernApp/
-├── install.bat              # Portabler Windows-Installer & Selbsttest
-├── start.bat                # Startet die lokale Web-UI (http://127.0.0.1:8765)
+├── install.bat              # Portabler Windows-Installer (laedt lokales Python 3.12 + Selbsttest)
+├── start.bat                # Startet die lokale Web-UI mit portabler Python-Runtime
+├── run_cli.bat              # CLI-Starter mit portabler Python-Runtime
 ├── cli.py                   # Kommandozeilen-Einstieg
+├── runtime/python/          # Lokale portable Python-3.12-Runtime (durch install.bat angelegt)
 ├── core/                    # llama.cpp-Client, gehaertete Web-Recherche, 6-Phasen-Pipeline
 ├── webapp/                  # Lokaler HTTP-Server & 100% offline Web-UI
 ├── prompts/                 # Rollen-Prompts der 6 Spezial-Agenten
