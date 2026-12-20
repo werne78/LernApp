@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LernApp – Lokaler Lernmaterial-Generator</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1 class="brand">LernApp</h1>
+        <p class="brand-sub">Lokaler Multi-Agenten-Generator fuer Arbeitsblaetter, PDFs &amp; interaktive Lernmodule</p>
+      </div>
+      <div id="llm-pill" class="status-pill status-unknown" title="Status der Verbindung zu llama.cpp">
+        <span class="dot"></span>
+        <span id="llm-pill-text">Pruefe llama.cpp...</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <div class="tabs-inner">
+      <button type="button" class="tab active" data-tab="create">1. Neues Lernmaterial</button>
+      <button type="button" class="tab" data-tab="progress">2. Live-Fortschritt</button>
+      <button type="button" class="tab" data-tab="library">3. Bibliothek</button>
+      <button type="button" class="tab" data-tab="settings">4. Einstellungen</button>
+    </div>
+  </nav>
+
+  <main class="main">
+    <!-- TAB 1: KONFIGURATOR -->
+    <section id="tab-create" class="panel active">
+      <form id="create-form" class="card">
+        <h2>Lerneinheit konfigurieren</h2>
+
+        <div class="grid-2">
+          <div class="field span-2">
+            <label for="f-thema">Thema / Inhaltsliste *</label>
+            <input id="f-thema" type="text" required placeholder="z. B. Der Wald: Waldarten, Stockwerke, Jahresringe und Pilze">
+          </div>
+
+          <div class="field">
+            <label for="f-fach">Unterrichtsfach *</label>
+            <input id="f-fach" type="text" required placeholder="z. B. Biologie, Mathematik, Geographie, Werken">
+          </div>
+
+          <div class="field">
+            <label for="f-schultyp">Schultyp *</label>
+            <select id="f-schultyp">
+              <option value="Grundschule">Grundschule</option>
+              <option value="Haupt-/Mittelschule">Haupt-/Mittelschule</option>
+              <option value="Realschule">Realschule</option>
+              <option value="Gymnasium" selected>Gymnasium</option>
+              <option value="Gesamtschule">Gesamtschule</option>
+              <option value="Berufsschule">Berufsschule</option>
+              <option value="Foerderschule">Foerderschule</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="f-schuljahr">Schuljahr (Klasse 1–13) *</label>
+            <input id="f-schuljahr" type="number" min="1" max="13" value="5" required>
+          </div>
+
+          <div class="field">
+            <label for="f-dauer">Lerndauer (Minuten) *</label>
+            <input id="f-dauer" type="number" min="10" max="240" value="45" required>
+          </div>
+
+          <div class="field">
+            <label for="f-modus">Ausgabe-Modus *</label>
+            <select id="f-modus">
+              <option value="druckfaehig" selected>Druckfaehig (DIN-A4 PDF + Hilfekarten + Loesungsheft)</option>
+              <option value="interaktiv">Interaktiv (Offline HTML5-Lernmodul)</option>
+              <option value="beides">Beides (Interaktiv + Druckfaehig)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="f-szenario">Einsatzszenario</label>
+            <select id="f-szenario">
+              <option value="selbstlernen" selected>Selbstlernen (ausgewogen)</option>
+              <option value="pruefungsvorbereitung">Uebung &amp; Pruefungsvorbereitung (Fokus Aufgaben)</option>
+              <option value="unterricht_einzelarbeit">Unterricht – Einzelarbeit</option>
+              <option value="partner_gruppenarbeit">Partner- / Gruppenarbeit</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="f-diff">Differenzierung</label>
+            <select id="f-diff">
+              <option value="dreistufig" selected>Dreistufig (mit Hilfekarten &amp; Knobelaufgabe)</option>
+              <option value="standard">Standard (ein Niveau)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="f-sprache">Sprachniveau</label>
+            <select id="f-sprache">
+              <option value="regulaer" selected>Regulaer (altersgerecht)</option>
+              <option value="sprachsensibel_daz">Sprachsensibel / DaZ (kurze Saetze, Wortspeicher)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="f-bundesland">Bundesland / Lehrplan</label>
+            <input id="f-bundesland" type="text" value="Allgemein (DACH)">
+          </div>
+
+          <div class="field">
+            <label for="f-web">Web-Recherche (Agent 1)</label>
+            <select id="f-web">
+              <option value="aus" selected>Aus (100 % offline / nur lokales LLM)</option>
+              <option value="allowlist">Sicher: Nur Bildungs-Allowlist (Wikipedia, Klexikon, ...)</option>
+              <option value="offen">Offen (HTTPS + SSRF-Schutz + Quarantaene)</option>
+            </select>
+          </div>
+
+          <div class="field span-2">
+            <label for="f-kontext">Kontext / Schwerpunkt / Lebensweltbezug</label>
+            <textarea id="f-kontext" rows="2" placeholder="z. B. Fokus auf praxisnahe Rechen- und Anwendungsaufgaben, Alltagsbeispiele aus Sport oder Natur"></textarea>
+          </div>
+
+          <div class="field span-2">
+            <label for="f-vorwissen">Vorwissen der Schueler</label>
+            <input id="f-vorwissen" type="text" placeholder="Optional: Was bereits bekannt ist und vorausgesetzt werden darf">
+          </div>
+
+          <div class="field span-2">
+            <label for="f-ausschluesse">Bewusst weglassen (Ausschluesse)</label>
+            <textarea id="f-ausschluesse" rows="2" placeholder="Optional: Themen, Begriffe oder Aufgabentypen, die NICHT vorkommen duerfen (z. B. keine Punktsymmetrie, keine schriftlichen Definitionen)"></textarea>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <label class="checkbox-inline">
+            <input id="f-neu" type="checkbox">
+            Vorhandene Tages-Checkpoints ignorieren (komplett neu generieren)
+          </label>
+          <button type="submit" id="btn-start" class="btn btn-primary">Lernmaterial erstellen</button>
+        </div>
+        <div id="create-error" class="alert alert-err" style="display:none;"></div>
+      </form>
+    </section>
+
+    <!-- TAB 2: LIVE-FORTSCHRITT -->
+    <section id="tab-progress" class="panel">
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h2 id="job-title" style="margin:0;">Noch kein Auftrag gestartet</h2>
+            <div id="job-meta" class="muted">Starte im Tab „Neues Lernmaterial“ eine neue Lerneinheit.</div>
+          </div>
+          <button type="button" id="btn-cancel" class="btn btn-danger" style="display:none;">Abbrechen</button>
+        </div>
+
+        <div class="progress-bar-wrap">
+          <div id="job-bar" class="progress-bar" style="width:0%;"></div>
+        </div>
+        <div class="row-between" style="font-size:0.9rem;">
+          <strong id="job-phase">Bereit</strong>
+          <span id="job-pct">0 %</span>
+        </div>
+
+        <div id="job-error" class="alert alert-err" style="display:none;"></div>
+        <div id="job-result" class="result-box" style="display:none;"></div>
+
+        <h3 style="margin-top:1.25rem;">Live-Protokoll</h3>
+        <pre id="job-logs" class="log-box">Warte auf Start...</pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: BIBLIOTHEK -->
+    <section id="tab-library" class="panel">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:0.9rem;">
+          <h2 style="margin:0;">Erstellte Lernpakete</h2>
+          <div style="display:flex;gap:0.5rem;">
+            <input id="lib-search" type="search" placeholder="Suchen nach Thema, Fach..." style="min-width:220px;">
+            <button type="button" id="btn-refresh-lib" class="btn btn-secondary">Aktualisieren</button>
+          </div>
+        </div>
+        <div id="lib-list" class="pkg-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EINSTELLUNGEN -->
+    <section id="tab-settings" class="panel">
+      <form id="settings-form" class="card">
+        <h2>Verbindung zu llama.cpp &amp; Sicherheit</h2>
+        <div class="grid-2">
+          <div class="field span-2">
+            <label for="s-url">llama.cpp OpenAI-Endpoint URL</label>
+            <input id="s-url" type="url" required placeholder="http://localhost:8080/v1">
+          </div>
+          <div class="field">
+            <label for="s-model">Modellname (leer = automatisch erkennen)</label>
+            <input id="s-model" type="text" placeholder="automatisch von /v1/models">
+          </div>
+          <div class="field">
+            <label for="s-key">API-Key (optional, fuer lokales llama.cpp leer lassen)</label>
+            <input id="s-key" type="password" placeholder="optional">
+          </div>
+          <div class="field">
+            <label for="s-temp">Temperatur (0.0 – 1.0)</label>
+            <input id="s-temp" type="number" step="0.05" min="0" max="1">
+          </div>
+          <div class="field">
+            <label for="s-timeout">Request-Timeout (Sekunden)</label>
+            <input id="s-timeout" type="number" min="30" max="1800">
+          </div>
+          <div class="field">
+            <label for="s-rev">Max. Quality-Gate-Korrekturschleifen</label>
+            <input id="s-rev" type="number" min="0" max="3">
+          </div>
+          <div class="field">
+            <label for="s-web-default">Standard Web-Recherche</label>
+            <select id="s-web-default">
+              <option value="aus">Aus (offline)</option>
+              <option value="allowlist">Nur Bildungs-Allowlist</option>
+              <option value="offen">Offen (SSRF-geschuetzt)</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="s-domains">Bildungs-Allowlist (eine Domain pro Zeile)</label>
+            <textarea id="s-domains" rows="6"></textarea>
+          </div>
+        </div>
+        <div class="form-footer">
+          <button type="button" id="btn-test-llm" class="btn btn-secondary">Verbindung zu llama.cpp testen</button>
+          <button type="submit" class="btn btn-primary">Einstellungen speichern</button>
+        </div>
+        <div id="settings-msg" class="alert" style="display:none;"></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
