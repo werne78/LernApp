@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+config.json
+output/*
+!output/.gitkeep
+.DS_Store
+Thumbs.db
