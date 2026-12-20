@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,9 +13,13 @@
         <h1 class="brand">LernApp</h1>
         <p class="brand-sub">Lokaler Multi-Agenten-Generator fuer Arbeitsblaetter, PDFs &amp; interaktive Lernmodule</p>
       </div>
-      <div id="llm-pill" class="status-pill status-unknown" title="Status der Verbindung zu llama.cpp">
-        <span class="dot"></span>
-        <span id="llm-pill-text">Pruefe llama.cpp...</span>
+      <div class="topbar-actions">
+        <div id="llm-pill" class="status-pill status-unknown" title="Status der Verbindung zu llama.cpp">
+          <span class="dot"></span>
+          <span id="llm-pill-text">Pruefe llama.cpp...</span>
+        </div>
+        <button type="button" id="btn-theme" class="topbar-btn" title="Farbschema wechseln">Hell-Modus</button>
+        <button type="button" id="btn-shutdown" class="topbar-btn topbar-btn-danger" title="Hintergrund-Server sauber beenden">Beenden</button>
       </div>
     </div>
   </header>
@@ -132,6 +136,23 @@
             <label for="f-ausschluesse">Bewusst weglassen (Ausschluesse)</label>
             <textarea id="f-ausschluesse" rows="2" placeholder="Optional: Themen, Begriffe oder Aufgabentypen, die NICHT vorkommen duerfen (z. B. keine Punktsymmetrie, keine schriftlichen Definitionen)"></textarea>
           </div>
+
+          <!-- EIGENER REFERENZ-CONTENT (PDF, TEXT, BILDER) -->
+          <div class="field span-2">
+            <label>Eigener Referenz-Content (optional – wird bevorzugt in das Lernmaterial integriert)</label>
+            <div class="ref-box">
+              <div id="ref-dropzone" class="dropzone" tabindex="0">
+                <strong>PDF, Textdateien (.txt, .md) oder Bilder (.png, .jpg, .webp) hier ablegen oder klicken</strong>
+                <div class="muted" style="margin-top:0.2rem;">Schulbuchseiten, Lehrplan-Auszuege oder eigene Notizen (max. 8 MB pro Datei)</div>
+                <input id="f-ref-files" type="file" multiple accept=".pdf,.txt,.md,.csv,.png,.jpg,.jpeg,.webp" style="display:none;">
+              </div>
+              <div id="ref-chips" class="ref-chips"></div>
+              <div style="margin-top:0.75rem;">
+                <label for="f-ref-text" class="muted" style="margin-bottom:0.25rem;">Oder Referenztext / Stichpunkte direkt einfuegen:</label>
+                <textarea id="f-ref-text" rows="3" placeholder="Optional: Kopiere hier Auszuege aus dem Schulbuch, Merksaetze oder Lernziele deiner Lehrkraft hinein..."></textarea>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="form-footer">
@@ -225,7 +246,7 @@
           </div>
           <div class="field span-2">
             <label for="s-domains">Bildungs-Allowlist (eine Domain pro Zeile)</label>
-            <textarea id="s-domains" rows="6"></textarea>
+            <textarea id="s-domains" rows="8"></textarea>
           </div>
         </div>
         <div class="form-footer">

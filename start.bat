@@ -2,29 +2,24 @@
 setlocal
 cd /d "%~dp0"
 
-set "PY_EXE=%~dp0runtime\python\python.exe"
-if not exist "%PY_EXE%" (
-    where python >nul 2>&1
+set "PYW_EXE=%~dp0runtime\python\pythonw.exe"
+if not exist "%PYW_EXE%" (
+    where pythonw >nul 2>&1
     if errorlevel 1 (
-        echo [FEHLER] Lokales Python wurde noch nicht installiert.
-        echo Bitte fuehre zuerst install.bat aus.
-        pause
+        mshta "javascript:alert('Lokales Python wurde noch nicht eingerichtet. Bitte fuehre zuerst install.bat aus.');close();"
         exit /b 1
     )
-    set "PY_EXE=python"
+    set "PYW_EXE=pythonw"
 )
 
-echo ============================================================
-echo   LernApp - Lokale Web-UI wird gestartet...
-echo   Runtime:     %PY_EXE%
-echo   LLM-Backend: http://localhost:8080 (llama.cpp)
-echo   Web-UI:      http://127.0.0.1:8765
-echo ============================================================
-echo.
-
-"%PY_EXE%" webapp\server.py %*
-if errorlevel 1 (
-    echo.
-    echo [FEHLER] LernApp konnte nicht gestartet werden. Bitte zuerst install.bat ausfuehren.
-    pause
+REM Pruefen, ob LernApp bereits auf Port 8765 laeuft -> dann nur Browser oeffnen
+powershell -NoProfile -WindowStyle Hidden -Command ^
+    "try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8765/api/config' -TimeoutSec 1 -UseBasicParsing; exit 0 } catch { exit 1 }"
+if not errorlevel 1 (
+    start "" "http://127.0.0.1:8765"
+    exit /b 0
 )
+
+REM Server komplett fensterlos im Hintergrund starten und Browser oeffnen
+start "" "%PYW_EXE%" "%~dp0webapp\server.py"
+exit /b 0

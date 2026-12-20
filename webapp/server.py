@@ -217,7 +217,7 @@ def make_handler(job_manager: JobManager):
 
         def _read_json_body(self) -> dict[str, Any]:
             length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(min(length, 2_000_000))
+            raw = self.rfile.read(min(length, 25_000_000))
             if not raw:
                 return {}
             return json.loads(raw.decode("utf-8"))
@@ -334,6 +334,11 @@ def make_handler(job_manager: JobManager):
                 job_id = path[len("/api/jobs/"):-len("/cancel")].strip("/")
                 ok = job_manager.cancel_job(job_id)
                 self._send_json({"cancelled": ok})
+                return
+
+            if path == "/api/server/shutdown":
+                self._send_json({"shutting_down": True})
+                threading.Timer(0.25, self.server.shutdown).start()
                 return
 
             self._send_json({"error": "Nicht gefunden"}, HTTPStatus.NOT_FOUND)

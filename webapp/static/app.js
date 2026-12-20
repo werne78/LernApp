@@ -3,8 +3,17 @@
 
   let pollTimer = null;
   let allPackages = [];
+  let referenceFiles = []; // { name, mime, size, data_base64 }
 
   function $(id) { return document.getElementById(id); }
+
+  function applyTheme(theme) {
+    const t = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("lernapp_theme", t); } catch (_) {}
+    const btn = $("btn-theme");
+    if (btn) btn.textContent = t === "dark" ? "Hell-Modus" : "Dark Mode";
+  }
 
   function switchTab(name) {
     document.querySelectorAll(".tab").forEach((t) => {
@@ -24,6 +33,87 @@
       throw new Error(data.error || ("HTTP " + resp.status));
     }
     return data;
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function renderRefChips() {
+    const box = $("ref-chips");
+    if (!box) return;
+    box.innerHTML = "";
+    referenceFiles.forEach((f, idx) => {
+      const chip = document.createElement("span");
+      chip.className = "ref-chip";
+      const label = document.createElement("span");
+      label.textContent = f.name + " (" + formatSize(f.size) + ")";
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.title = "Entfernen";
+      rm.textContent = "×";
+      rm.addEventListener("click", () => {
+        referenceFiles.splice(idx, 1);
+        renderRefChips();
+      });
+      chip.appendChild(label);
+      chip.appendChild(rm);
+      box.appendChild(chip);
+    });
+  }
+
+  function addFiles(fileList) {
+    const MAX_BYTES = 8 * 1024 * 1024;
+    Array.from(fileList || []).forEach((file) => {
+      if (file.size > MAX_BYTES) {
+        $("create-error").textContent = "Datei '" + file.name + "' ist groesser als 8 MB und wurde uebersprungen.";
+        $("create-error").style.display = "block";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        const b64 = dataUrl.includes(",") ? dataUrl.split(",", 2)[1] : dataUrl;
+        referenceFiles.push({
+          name: file.name,
+          mime: file.type || "",
+          size: file.size,
+          data_base64: b64,
+        });
+        renderRefChips();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function initDropzone() {
+    const dz = $("ref-dropzone");
+    const inp = $("f-ref-files");
+    if (!dz || !inp) return;
+
+    dz.addEventListener("click", () => inp.click());
+    dz.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        inp.click();
+      }
+    });
+    inp.addEventListener("change", () => {
+      addFiles(inp.files);
+      inp.value = "";
+    });
+    dz.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dz.classList.add("dragover");
+    });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      addFiles(e.dataTransfer.files);
+    });
   }
 
   async function checkLlmStatus() {
@@ -214,9 +304,32 @@
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
+    let savedTheme = "dark";
+    try { savedTheme = localStorage.getItem("lernapp_theme") || "dark"; } catch (_) {}
+    applyTheme(savedTheme);
+
+    $("btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    $("btn-shutdown").addEventListener("click", async () => {
+      if (!confirm("LernApp-Hintergrundserver jetzt beenden?")) return;
+      try {
+        await api("/api/server/shutdown", { method: "POST" });
+        document.body.innerHTML =
+          '<div style="max-width:520px;margin:4rem auto;text-align:center;font-family:Segoe UI,sans-serif;color:#e2e8f0;">' +
+          "<h2>LernApp wurde beendet</h2>" +
+          "<p>Du kannst dieses Browser-Tab jetzt schliessen und die App jederzeit wieder ueber <code>start.bat</code> starten.</p>" +
+          "</div>";
+      } catch (_) {}
+    });
+
     document.querySelectorAll(".tab").forEach((t) => {
       t.addEventListener("click", () => switchTab(t.dataset.tab));
     });
+
+    initDropzone();
 
     $("create-form").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -236,6 +349,12 @@
         kontext: $("f-kontext").value.trim() || "Alltagsnah und altersgerecht",
         vorwissen: $("f-vorwissen").value.trim() || "Lehrplanuebliches Vorwissen der vorherigen Klassenstufe",
         ausschluesse: $("f-ausschluesse").value.trim(),
+        referenz_text: $("f-ref-text").value.trim(),
+        referenz_dateien: referenceFiles.map((f) => ({
+          name: f.name,
+          mime: f.mime,
+          data_base64: f.data_base64,
+        })),
         neu_generieren: $("f-neu").checked,
       };
       try {
