@@ -10,16 +10,45 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT_DIR / "config.json"
 
 DEFAULT_ALLOWED_DOMAINS = [
+    # Enzyklopaedien & Kinder-/Schuelerwissen
     "de.wikipedia.org",
     "klexikon.zum.de",
+    "hanisauland.de",
+    "kindernetz.de",
+    "wdrmaus.de",
+    "fragfinn.de",
+    "helles-koepfchen.de",
+    "geolino.de",
+    # Oeffentlich-rechtliche & freie Bildungsplattformen
     "planet-wissen.de",
     "planet-schule.de",
-    "leifiphysik.de",
+    "serlo.org",
     "bpb.de",
+    # MINT, Natur, Geschichte & Sprache
+    "leifiphysik.de",
+    "leifichemie.de",
+    "weltderphysik.de",
+    "chemie.de",
     "spektrum.de",
-    "lehrplanplus.bayern.de",
+    "nabu.de",
+    "bund.net",
+    "dwd.de",
+    "dlr.de",
+    "dhm.de",
+    "duden.de",
+    "dwds.de",
+    # Offizielle Lehrplaene & Bildungsserver (DACH)
     "bildungsserver.de",
+    "lehrplanplus.bayern.de",
     "schulentwicklung.nrw.de",
+    "bildungsplaene-bw.de",
+    "schule-bw.de",
+    "bildungsserver.berlin-brandenburg.de",
+    "bildung-rp.de",
+    "bildungsserver.hessen.de",
+    "nibis.de",
+    "bmbwf.gv.at",
+    "lehrplan.ch",
 ]
 
 DEFAULT_CONFIG: dict[str, Any] = {

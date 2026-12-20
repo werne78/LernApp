@@ -124,13 +124,22 @@ class LlamaCppClient:
         schema: dict[str, Any],
         schema_name: str = "structured_output",
         retries: int = 2,
+        image_data_urls: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Request schema-conforming JSON from llama.cpp (uses native json_schema grammar with graceful fallback)."""
+        """Request schema-conforming JSON from llama.cpp (supports native json_schema and multimodal images)."""
         clean_schema = dict(schema)
         clean_schema.pop("$schema", None)
         model_name = self.resolve_model()
 
-        messages: list[dict[str, str]] = [
+        user_content: Any = user_prompt
+        has_images = bool(image_data_urls)
+        if has_images:
+            parts: list[dict[str, Any]] = [{"type": "text", "text": user_prompt}]
+            for url in image_data_urls or []:
+                parts.append({"type": "image_url", "image_url": {"url": url}})
+            user_content = parts
+
+        messages: list[dict[str, Any]] = [
             {
                 "role": "system",
                 "content": (
@@ -139,13 +148,13 @@ class LlamaCppClient:
                     "ohne Markdown-Codebloecke und ohne zusaetzlichen Text ausserhalb des JSON."
                 ),
             },
-            {"role": "user", "content": user_prompt},
+            {"role": "user", "content": user_content},
         ]
 
         use_strict_schema = True
         last_error = ""
 
-        for attempt in range(retries + 1):
+        for attempt in range(retries + 2):
             payload: dict[str, Any] = {
                 "model": model_name,
                 "messages": messages,
@@ -167,8 +176,16 @@ class LlamaCppClient:
             try:
                 resp = self._request_json("POST", f"{self.base_url}/chat/completions", payload)
             except LLMError as exc:
-                # Fallback if server rejects json_schema format
-                if use_strict_schema and ("HTTP 400" in str(exc) or "HTTP 422" in str(exc)):
+                err_txt = str(exc)
+                if has_images and any(code in err_txt for code in ("HTTP 400", "HTTP 422", "HTTP 500")):
+                    has_images = False
+                    messages[1]["content"] = (
+                        user_prompt
+                        + "\n\n[Hinweis: Das aktive lokale Modell unterstuetzt keine Bildverarbeitung; "
+                        "fahre mit den Text- und PDF-Referenzen fort.]"
+                    )
+                    continue
+                if use_strict_schema and ("HTTP 400" in err_txt or "HTTP 422" in err_txt):
                     use_strict_schema = False
                     messages[0]["content"] += (
                         "\n\nErfuelle exakt dieses JSON-Schema:\n"

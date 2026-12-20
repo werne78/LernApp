@@ -105,6 +105,26 @@
       "default": "",
       "description": "Optionale Themen, Begriffe oder Aufgabentypen, die ausdruecklich NICHT behandelt werden sollen."
     },
+    "referenz_text": {
+      "type": "string",
+      "default": "",
+      "description": "Optionaler eigener Referenztext, der bevorzugt in das Lernmaterial integriert wird."
+    },
+    "referenz_dateien": {
+      "type": "array",
+      "default": [],
+      "description": "Optionale eigene Referenzdateien (PDF, Text, Bilder als Base64), die bevorzugt integriert werden.",
+      "items": {
+        "type": "object",
+        "required": ["name", "data_base64"],
+        "properties": {
+          "name": { "type": "string" },
+          "mime": { "type": "string" },
+          "data_base64": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
     "web_recherche": {
       "type": "string",
       "enum": [

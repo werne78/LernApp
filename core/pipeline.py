@@ -11,6 +11,7 @@ from typing import Any, Callable
 
 from core.config import ROOT_DIR, load_config
 from core.llm_client import LlamaCppClient
+from core.reference_parser import parse_reference_attachments
 from core.web_research import gather_educational_context
 from renderer.build_package import build_package
 from schemas.validator import (
@@ -150,7 +151,14 @@ def run_pipeline(
     base_out = output_root or (ROOT_DIR / "output")
     out_dir = base_out / folder_name
     out_dir.mkdir(parents=True, exist_ok=True)
-    _save_json(out_dir / "input_params.json", params)
+
+    ref_prompt_block, ref_images, ref_quellen = parse_reference_attachments(
+        params.get("referenz_dateien", []),
+        params.get("referenz_text", ""),
+    )
+    params_clean = dict(params)
+    params_clean["referenz_dateien"] = []
+    _save_json(out_dir / "input_params.json", params_clean)
 
     force_regen = bool(params.get("neu_generieren", False))
     web_mode = params.get("web_recherche") or cfg.get("web_search_mode", "aus")
@@ -165,16 +173,16 @@ def run_pipeline(
             f"`bewusst_weggelassen` aufgenommen werden:\n{params['ausschluesse'].strip()}\n"
         )
 
+    ref_section = f"\n\n{ref_prompt_block}\n" if ref_prompt_block else ""
+
     emit(
         "Start",
         5,
-        f"Starte '{params['thema']}' ({params['fach']}, Kl. {params['schuljahr']} {params['schultyp']}, Modus: {params['ausgabe_modus']})",
+        f"Starte '{params['thema']}' ({params['fach']}, Kl. {params['schuljahr']} {params['schultyp']}, Modus: {params['ausgabe_modus']})"
+        + (f" · {len(ref_quellen)} eigene Referenz(en) geladen" if ref_quellen else ""),
         {"package_name": folder_name},
     )
 
-    # ------------------------------------------------------------------
-    # Phase 1: Recherche-Agent (+ optionale abgesicherte Web-Recherche)
-    # ------------------------------------------------------------------
     _check_cancel(cancel_event)
     emit("1. Fachrecherche", 12, f"Starte Fachrecherche (Web-Recherche: {web_mode})...")
     facts = _load_checkpoint(out_dir / "facts.json", force_regen)
@@ -195,8 +203,9 @@ def run_pipeline(
                 f"{len(quellen_meta)} abgesicherte Bildungsquelle(n) geladen.",
             )
         user_p1 = (
-            f"## Zielparameter (`input_params`)\n```json\n{json.dumps(params, indent=2, ensure_ascii=False)}\n```"
+            f"## Zielparameter (`input_params`)\n```json\n{json.dumps(params_clean, indent=2, ensure_ascii=False)}\n```"
             f"{exclusions_block}"
+            f"{ref_section}"
         )
         if web_block:
             user_p1 += f"\n\n{web_block}"
@@ -206,9 +215,17 @@ def run_pipeline(
             user_prompt=user_p1,
             schema=load_schema("facts.schema.json"),
             schema_name="RechercheFaktenbasis",
+            image_data_urls=[img["data_url"] for img in ref_images] if ref_images else None,
         )
-        if quellen_meta and not facts.get("quellen"):
-            facts["quellen"] = quellen_meta
+        combined_quellen = list(ref_quellen) + list(quellen_meta)
+        if combined_quellen:
+            existing_urls = {q.get("url") for q in facts.get("quellen", []) if isinstance(q, dict)}
+            merged_q = list(facts.get("quellen", []))
+            for q in combined_quellen:
+                if q["url"] not in existing_urls:
+                    merged_q.append(q)
+                    existing_urls.add(q["url"])
+            facts["quellen"] = merged_q
         _save_json(out_dir / "facts.json", facts)
         emit(
             "1. Fachrecherche",
@@ -216,9 +233,6 @@ def run_pipeline(
             f"Faktenbasis erstellt ({len(facts['gesicherte_fakten'])} Fakten, {len(facts['typische_fehlvorstellungen'])} Fehlvorstellungen).",
         )
 
-    # ------------------------------------------------------------------
-    # Phase 2: Didaktik-Architekt
-    # ------------------------------------------------------------------
     _check_cancel(cancel_event)
     emit("2. Didaktik-Architekt", 28, "Erstelle Lernziele (AFB I-III), Reduktion & Zeitbudget...")
     didactics = _load_checkpoint(out_dir / "didactics.json", force_regen)
@@ -226,8 +240,8 @@ def run_pipeline(
         emit("2. Didaktik-Architekt", 35, "Checkpoint geladen: didactics.json")
     else:
         user_p2 = (
-            f"## Zielparameter\n```json\n{json.dumps(params, indent=2, ensure_ascii=False)}\n```"
-            f"{exclusions_block}\n\n"
+            f"## Zielparameter\n```json\n{json.dumps(params_clean, indent=2, ensure_ascii=False)}\n```"
+            f"{exclusions_block}{ref_section}\n\n"
             f"## Faktenbasis\n```json\n{json.dumps(facts, indent=2, ensure_ascii=False)}\n```"
         )
         didactics = llm.complete_json(
@@ -244,9 +258,6 @@ def run_pipeline(
         f"Bauplan fertig: {len(didactics['lernziele'])} Lernziele, Wortlimit {zb['max_woerter_lerntext_gesamt']} Woerter, {zb['anzahl_kernaufgaben']} Kernaufgaben.",
     )
 
-    # ------------------------------------------------------------------
-    # Phase 3: Material- & Medien-Autor
-    # ------------------------------------------------------------------
     _check_cancel(cancel_event)
     emit("3. Material-Autor", 44, "Verfasse Lerntext, Merksaetze, Glossar & Visualisierungen...")
     material = _load_checkpoint(out_dir / "material.json", force_regen)
@@ -254,8 +265,8 @@ def run_pipeline(
         emit("3. Material-Autor", 54, "Checkpoint geladen: material.json")
     else:
         user_p3 = (
-            f"## Zielparameter\n```json\n{json.dumps(params, indent=2, ensure_ascii=False)}\n```"
-            f"{exclusions_block}\n\n"
+            f"## Zielparameter\n```json\n{json.dumps(params_clean, indent=2, ensure_ascii=False)}\n```"
+            f"{exclusions_block}{ref_section}\n\n"
             f"## Faktenbasis\n```json\n{json.dumps(facts, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Didaktischer Bauplan\n```json\n{json.dumps(didactics, indent=2, ensure_ascii=False)}\n```"
         )
@@ -272,9 +283,6 @@ def run_pipeline(
         f"Lerntext erstellt: {len(material['abschnitte'])} Abschnitte, {count_material_words(material)} Woerter.",
     )
 
-    # ------------------------------------------------------------------
-    # Phase 4: Test- & Differenzierungs-Designer
-    # ------------------------------------------------------------------
     _check_cancel(cancel_event)
     emit("4. Test-Designer", 62, "Erstelle Aufgaben, gestufte Hilfekarten & Erwartungshorizont...")
     assessment = _load_checkpoint(out_dir / "assessment.json", force_regen)
@@ -282,7 +290,7 @@ def run_pipeline(
         emit("4. Test-Designer", 70, "Checkpoint geladen: assessment.json")
     else:
         user_p4 = (
-            f"## Zielparameter\n```json\n{json.dumps(params, indent=2, ensure_ascii=False)}\n```"
+            f"## Zielparameter\n```json\n{json.dumps(params_clean, indent=2, ensure_ascii=False)}\n```"
             f"{exclusions_block}\n\n"
             f"## Fakten & Fehlvorstellungen\n```json\n{json.dumps(facts, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Didaktischer Bauplan\n```json\n{json.dumps(didactics, indent=2, ensure_ascii=False)}\n```\n\n"
@@ -301,9 +309,6 @@ def run_pipeline(
         f"Aufgabenpaket erstellt: {len(assessment['aufgaben'])} Aufgaben, {assessment['gesamt_punkte']} Pflichtpunkte.",
     )
 
-    # ------------------------------------------------------------------
-    # Phase 5: Quality Gate (Pruefer + Schueler-Simulator, sequenziell fuer llama.cpp)
-    # ------------------------------------------------------------------
     iteration = 0
     critic_report: dict[str, Any] = {}
     student_report: dict[str, Any] = {}
@@ -324,7 +329,7 @@ def run_pipeline(
             f"## Automatischer Vorab-Check\n{invariant_note}\n"
             f"Aktuelle Wortanzahl: {count_material_words(material)} (Limit: {zb['max_woerter_lerntext_gesamt']})."
             f"{exclusions_block}\n\n"
-            f"## Zielparameter\n```json\n{json.dumps(params, indent=2, ensure_ascii=False)}\n```\n\n"
+            f"## Zielparameter\n```json\n{json.dumps(params_clean, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Faktenbasis\n```json\n{json.dumps(facts, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Didaktischer Bauplan\n```json\n{json.dumps(didactics, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Lernmaterial\n```json\n{json.dumps(material, indent=2, ensure_ascii=False)}\n```\n\n"
@@ -390,7 +395,6 @@ def run_pipeline(
         if gate_passed or iteration > max_revisions:
             break
 
-        # Targeted revision
         _check_cancel(cancel_event)
         emit("5. Nachbesserung", 84, f"Starte gezielte Ueberarbeitung (Runde {iteration})...")
         feedback_bundle = {
@@ -416,7 +420,7 @@ def run_pipeline(
         if needs_material_update:
             rev_mat_user = (
                 f"## KORREKTURAUFTRAG (Runde {iteration})\n```json\n{json.dumps(feedback_bundle, indent=2, ensure_ascii=False)}\n```\n\n"
-                f"## Zielparameter\n```json\n{json.dumps(params, indent=2, ensure_ascii=False)}\n```\n\n"
+                f"## Zielparameter\n```json\n{json.dumps(params_clean, indent=2, ensure_ascii=False)}\n```\n\n"
                 f"## Didaktischer Bauplan\n```json\n{json.dumps(didactics, indent=2, ensure_ascii=False)}\n```\n\n"
                 f"## Bisheriges Lernmaterial\n```json\n{json.dumps(material, indent=2, ensure_ascii=False)}\n```"
             )
@@ -431,7 +435,7 @@ def run_pipeline(
         _check_cancel(cancel_event)
         rev_ass_user = (
             f"## KORREKTURAUFTRAG (Runde {iteration})\n```json\n{json.dumps(feedback_bundle, indent=2, ensure_ascii=False)}\n```\n\n"
-            f"## Zielparameter\n```json\n{json.dumps(params, indent=2, ensure_ascii=False)}\n```\n\n"
+            f"## Zielparameter\n```json\n{json.dumps(params_clean, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Didaktischer Bauplan\n```json\n{json.dumps(didactics, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Aktuelles Lernmaterial\n```json\n{json.dumps(material, indent=2, ensure_ascii=False)}\n```\n\n"
             f"## Bisherige Aufgaben\n```json\n{json.dumps(assessment, indent=2, ensure_ascii=False)}\n```"
@@ -451,9 +455,6 @@ def run_pipeline(
     }
     _save_json(out_dir / "validation_summary.json", validation_summary)
 
-    # ------------------------------------------------------------------
-    # Phase 6: Deterministisches HTML- & DIN-A4-PDF-Rendering
-    # ------------------------------------------------------------------
     _check_cancel(cancel_event)
     emit("6. Export", 94, "Erzeuge HTML-Module, DIN-A4-Arbeitsblaetter und PDFs...")
     export_info = build_package(out_dir, try_pdf=try_pdf)
