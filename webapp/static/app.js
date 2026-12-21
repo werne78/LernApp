@@ -3,7 +3,7 @@
 
   let pollTimer = null;
   let allPackages = [];
-  let referenceFiles = [];
+  let referenceFiles = []; // { name, mime, size, data_base64 }
 
   function $(id) { return document.getElementById(id); }
 
@@ -248,6 +248,50 @@
     }
   }
 
+  function loadTemplateToForm(pkg) {
+    const p = pkg.params || {};
+    $("f-thema").value = p.thema || pkg.titel || "";
+    $("f-fach").value = p.fach || pkg.fach || "";
+    $("f-schuljahr").value = p.schuljahr || pkg.schuljahr || 5;
+    $("f-schultyp").value = p.schultyp || pkg.schultyp || "Gymnasium";
+    $("f-dauer").value = p.lerndauer_minuten || pkg.lerndauer_minuten || 45;
+    $("f-modus").value = p.ausgabe_modus || pkg.ausgabe_modus || "druckfaehig";
+    $("f-szenario").value = p.einsatzszenario || "selbstlernen";
+    $("f-diff").value = p.differenzierung || "dreistufig";
+    $("f-sprache").value = p.sprachniveau || "regulaer";
+    $("f-bundesland").value = p.bundesland || "Allgemein (DACH)";
+    $("f-web").value = p.web_recherche || "aus";
+    $("f-kontext").value = p.kontext || "";
+    $("f-vorwissen").value = p.vorwissen || "";
+    $("f-ausschluesse").value = p.ausschluesse || "";
+    $("f-ref-text").value = p.referenz_text || "";
+    $("f-neu").checked = true;
+
+    referenceFiles = [];
+    renderRefChips();
+
+    const errBox = $("create-error");
+    errBox.className = "alert alert-ok";
+    errBox.textContent =
+      "Vorlage '" + (pkg.titel || pkg.package_name) + "' wurde geladen. Du kannst jetzt alle Felder anpassen und einen neuen Lauf starten.";
+    errBox.style.display = "block";
+
+    switchTab("create");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function deletePackage(pkg) {
+    if (!confirm("Lernpaket '" + (pkg.titel || pkg.package_name) + "' wirklich dauerhaft loeschen?")) {
+      return;
+    }
+    try {
+      await api("/api/packages/" + encodeURIComponent(pkg.package_name), { method: "DELETE" });
+      await loadLibrary();
+    } catch (err) {
+      alert("Loeschen fehlgeschlagen: " + err.message);
+    }
+  }
+
   function filterAndRenderLibrary() {
     const q = ($("lib-search").value || "").trim().toLowerCase();
     const list = allPackages.filter(
@@ -262,30 +306,35 @@
       container.innerHTML = '<div class="muted">Keine Lernpakete gefunden.</div>';
       return;
     }
-    container.innerHTML = list
-      .map(
-        (p) =>
-          '<div class="pkg-card">' +
-          '<div class="row-between"><strong>' +
-          p.titel +
-          "</strong><span class='muted'>" +
-          (p.quality_score != null ? "Score: " + p.quality_score + "/100" : "") +
-          "</span></div>" +
-          '<div class="muted">' +
-          p.fach +
-          " · Kl. " +
-          p.schuljahr +
-          " (" +
-          p.schultyp +
-          ") · " +
-          p.lerndauer_minuten +
-          " Min. · Modus: " +
-          p.ausgabe_modus +
-          "</div>" +
-          renderFileLinks(p.package_name, p.files || []) +
-          "</div>"
-      )
-      .join("");
+    container.innerHTML = "";
+    list.forEach((p) => {
+      const card = document.createElement("div");
+      card.className = "pkg-card";
+      card.innerHTML =
+        '<div class="row-between">' +
+        "<strong>" + (p.titel || p.package_name) + "</strong>" +
+        '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
+        "<span class='muted'>" + (p.quality_score != null ? "Score: " + p.quality_score + "/100" : "") + "</span>" +
+        '<button type="button" class="btn btn-secondary btn-sm btn-rerun" title="Alle Felder auf Tab 1 wiederherstellen">Als Vorlage / Neu starten</button>' +
+        '<button type="button" class="btn btn-danger btn-sm btn-delete" title="Paket dauerhaft loeschen">Loeschen</button>' +
+        "</div></div>" +
+        '<div class="muted">' +
+        p.fach +
+        " · Kl. " +
+        p.schuljahr +
+        " (" +
+        p.schultyp +
+        ") · " +
+        p.lerndauer_minuten +
+        " Min. · Modus: " +
+        p.ausgabe_modus +
+        "</div>" +
+        renderFileLinks(p.package_name, p.files || []);
+
+      card.querySelector(".btn-rerun").addEventListener("click", () => loadTemplateToForm(p));
+      card.querySelector(".btn-delete").addEventListener("click", () => deletePackage(p));
+      container.appendChild(card);
+    });
   }
 
   async function loadSettings() {
@@ -334,6 +383,7 @@
 
     $("create-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      $("create-error").className = "alert alert-err";
       $("create-error").style.display = "none";
       const payload = {
         thema: $("f-thema").value.trim(),

@@ -6,6 +6,7 @@ import argparse
 import io
 import json
 import mimetypes
+import shutil
 import sys
 import threading
 import time
@@ -187,9 +188,17 @@ class JobManager:
                     "ausgabe_modus": params.get("ausgabe_modus", ""),
                     "quality_score": score,
                     "files": files,
+                    "params": params,
                 }
             )
         return packages
+
+    def delete_package(self, pkg_name: str) -> bool:
+        pkg_dir = (self.output_root / pkg_name).resolve()
+        if not pkg_dir.is_relative_to(self.output_root) or pkg_dir == self.output_root or not pkg_dir.is_dir():
+            return False
+        shutil.rmtree(pkg_dir)
+        return True
 
 
 def make_handler(job_manager: JobManager):
@@ -339,6 +348,24 @@ def make_handler(job_manager: JobManager):
             if path == "/api/server/shutdown":
                 self._send_json({"shutting_down": True})
                 threading.Timer(0.25, self.server.shutdown).start()
+                return
+
+            self._send_json({"error": "Nicht gefunden"}, HTTPStatus.NOT_FOUND)
+
+        def do_DELETE(self) -> None:
+            parsed = urllib.parse.urlparse(self.path)
+            path = parsed.path
+
+            if path.startswith("/api/packages/"):
+                pkg_name = urllib.parse.unquote(path[len("/api/packages/"):].strip("/"))
+                if not pkg_name or "/" in pkg_name or "\\" in pkg_name:
+                    self._send_json({"error": "Ungueltiger Paketname"}, HTTPStatus.BAD_REQUEST)
+                    return
+                ok = job_manager.delete_package(pkg_name)
+                if not ok:
+                    self._send_json({"error": "Paket nicht gefunden"}, HTTPStatus.NOT_FOUND)
+                    return
+                self._send_json({"deleted": True, "package_name": pkg_name})
                 return
 
             self._send_json({"error": "Nicht gefunden"}, HTTPStatus.NOT_FOUND)
