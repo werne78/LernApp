@@ -9,65 +9,67 @@ set "PY_EXE=%PY_DIR%\python.exe"
 set "PY_ZIP=%~dp0runtime\python-embed.zip"
 
 echo ============================================================
-echo   LernApp - Portabler Installer (inkl. lokales Python %PY_VERSION%)
+echo   LernApp - Portabler Installer - lokales Python %PY_VERSION%
 echo ============================================================
 echo.
 
-REM 1. Lokales portables Python einrichten (falls noch nicht vorhanden)
-if exist "%PY_EXE%" (
-    echo [OK] Lokales portables Python bereits vorhanden: runtime\python\python.exe
-) else (
-    echo [INFO] Lade offizielles Python %PY_VERSION% Embeddable Package herunter...
-    if not exist "%~dp0runtime" mkdir "%~dp0runtime"
-    powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-        "$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri '%PY_URL%' -OutFile '%PY_ZIP%' -UseBasicParsing"
-    if errorlevel 1 (
-        echo [FEHLER] Download von %PY_URL% fehlgeschlagen.
-        echo Bitte Internetverbindung pruefen oder Python %PY_VERSION% Embeddable manuell nach runtime\python\ entpacken.
-        pause
-        exit /b 1
-    )
+REM 1. Lokales portables Python einrichten falls noch nicht vorhanden
+if exist "%PY_EXE%" goto :python_ready
 
-    echo [INFO] Entpacke nach runtime\python\ ...
-    if not exist "%PY_DIR%" mkdir "%PY_DIR%"
-    powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-        "$ProgressPreference = 'SilentlyContinue'; Expand-Archive -Path '%PY_ZIP%' -DestinationPath '%PY_DIR%' -Force"
-    if errorlevel 1 (
-        echo [FEHLER] Entpacken fehlgeschlagen.
-        pause
-        exit /b 1
-    )
-    del /q "%PY_ZIP%" >nul 2>&1
-
-    REM Projektstamm (..\..) in python312._pth eintragen, damit core/, webapp/, renderer/, schemas/ gefunden werden
-    if exist "%PY_DIR%\python312._pth" (
-        findstr /x "..\.." "%PY_DIR%\python312._pth" >nul 2>&1
-        if errorlevel 1 (
-            echo ..\..>> "%PY_DIR%\python312._pth"
-        )
-    )
-    echo [OK] Lokales portables Python erfolgreich eingerichtet.
+echo [INFO] Lade offizielles Python %PY_VERSION% Embeddable Package herunter...
+if not exist "%~dp0runtime" mkdir "%~dp0runtime"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri '%PY_URL%' -OutFile '%PY_ZIP%' -UseBasicParsing"
+if errorlevel 1 (
+    echo [FEHLER] Download von %PY_URL% fehlgeschlagen.
+    echo Bitte Internetverbindung pruefen oder Python %PY_VERSION% Embeddable manuell nach runtime\python\ entpacken.
+    pause
+    exit /b 1
 )
 
-for /f "tokens=*" %%v in ('"%PY_EXE%" --version') do set PYVER=%%v
-echo [OK] Aktive Runtime: !PYVER! (portabel in runtime\python\)
+echo [INFO] Entpacke nach runtime\python\ ...
+if not exist "%PY_DIR%" mkdir "%PY_DIR%"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference = 'SilentlyContinue'; Expand-Archive -Path '%PY_ZIP%' -DestinationPath '%PY_DIR%' -Force"
+if errorlevel 1 (
+    echo [FEHLER] Entpacken fehlgeschlagen.
+    pause
+    exit /b 1
+)
+del /q "%PY_ZIP%" >nul 2>&1
+
+REM Projektstamm in python312._pth eintragen
+if exist "%PY_DIR%\python312._pth" (
+    findstr /x "..\.." "%PY_DIR%\python312._pth" >nul 2>&1
+    if errorlevel 1 echo ..\..>> "%PY_DIR%\python312._pth"
+)
+echo [OK] Lokales portables Python erfolgreich eingerichtet.
+goto :python_check_done
+
+:python_ready
+echo [OK] Lokales portables Python bereits vorhanden: runtime\python\python.exe
+
+:python_check_done
+for /f "tokens=*" %%v in ('"%PY_EXE%" --version') do set "PYVER=%%v"
+echo [OK] Aktive Runtime: !PYVER! - portabel in runtime\python\
 
 REM 2. Microsoft Edge fuer DIN-A4 PDF-Export pruefen
-if exist "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" (
-    echo [OK] Microsoft Edge gefunden (automatischer PDF-Export aktiv).
-) else if exist "C:\Program Files\Microsoft\Edge\Application\msedge.exe" (
-    echo [OK] Microsoft Edge gefunden (automatischer PDF-Export aktiv).
+set "EDGE_FOUND=0"
+if exist "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" set "EDGE_FOUND=1"
+if exist "C:\Program Files\Microsoft\Edge\Application\msedge.exe" set "EDGE_FOUND=1"
+if "!EDGE_FOUND!"=="1" (
+    echo [OK] Microsoft Edge gefunden - automatischer PDF-Export aktiv.
 ) else (
     echo [HINWEIS] Microsoft Edge nicht im Standardpfad gefunden. HTML-Druckvorschau funktioniert trotzdem.
 )
 
-REM 3. Standard-Konfiguration anlegen (falls nicht vorhanden)
-if not exist "config.json" (
-    "%PY_EXE%" -c "from core.config import save_config, DEFAULT_CONFIG; save_config(DEFAULT_CONFIG); print('[OK] config.json mit http://localhost:8080/v1 angelegt.')"
-) else (
-    echo [OK] Bestehende config.json bleibt erhalten.
-)
+REM 3. Standard-Konfiguration anlegen falls nicht vorhanden
+if exist "config.json" goto :config_exists
+"%PY_EXE%" -c "from core.config import save_config, DEFAULT_CONFIG; save_config(DEFAULT_CONFIG); print('[OK] config.json mit http://localhost:8080/v1 und Port 8766 angelegt.')"
+goto :config_done
 
+:config_exists
+echo [OK] Bestehende config.json bleibt erhalten.
+
+:config_done
 REM 4. Output-Ordner sicherstellen
 if not exist "output" mkdir output
 
