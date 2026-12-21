@@ -11,6 +11,8 @@ from typing import Any
 from schemas.validator import validate_against_schema
 
 CODE_FENCE_RE = re.compile(r"^\s*```(?:json)?\s*|\s*```\s*$", re.IGNORECASE)
+THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.IGNORECASE | re.DOTALL)
+TRAILING_COMMA_RE = re.compile(r",\s*([}\]])")
 
 
 class LLMError(RuntimeError):
@@ -24,8 +26,8 @@ class LlamaCppClient:
         model: str = "",
         api_key: str = "",
         temperature: float = 0.35,
-        max_tokens: int = 6144,
-        timeout_seconds: int = 300,
+        max_tokens: int = 12288,
+        timeout_seconds: int = 360,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model.strip()
@@ -101,20 +103,36 @@ class LlamaCppClient:
 
     @staticmethod
     def _extract_json_object(text: str) -> dict[str, Any]:
-        cleaned = CODE_FENCE_RE.sub("", text.strip())
-        try:
-            parsed = json.loads(cleaned)
-            if isinstance(parsed, dict):
-                return parsed
-        except json.JSONDecodeError:
-            pass
+        # Strip reasoning blocks (<think>...</think>) so braces like {1} in thoughts are ignored
+        no_think = THINK_BLOCK_RE.sub("", text or "")
+        if "</think>" in no_think.lower():
+            no_think = no_think.rsplit("</think>", 1)[-1]
+        cleaned = CODE_FENCE_RE.sub("", no_think.strip())
+
+        def _try_parse(candidate: str) -> dict[str, Any] | None:
+            for variant in (candidate, TRAILING_COMMA_RE.sub(r"\1", candidate)):
+                try:
+                    parsed = json.loads(variant)
+                    if isinstance(parsed, dict):
+                        return parsed
+                except json.JSONDecodeError:
+                    pass
+            return None
+
+        parsed = _try_parse(cleaned)
+        if parsed is not None:
+            return parsed
 
         start = cleaned.find("{")
         end = cleaned.rfind("}")
         if start != -1 and end > start:
-            parsed = json.loads(cleaned[start : end + 1])
-            if isinstance(parsed, dict):
+            slice_str = cleaned[start : end + 1]
+            parsed = _try_parse(slice_str)
+            if parsed is not None:
                 return parsed
+            # Re-raise original json error on the extracted slice for accurate diagnostics
+            json.loads(slice_str)
+
         raise ValueError("Antwort enthaelt kein gueltiges JSON-Objekt.")
 
     def complete_json(
@@ -177,6 +195,7 @@ class LlamaCppClient:
                 resp = self._request_json("POST", f"{self.base_url}/chat/completions", payload)
             except LLMError as exc:
                 err_txt = str(exc)
+                # Fallback 1: loaded llama.cpp model has no vision projector (mmproj)
                 if has_images and any(code in err_txt for code in ("HTTP 400", "HTTP 422", "HTTP 500")):
                     has_images = False
                     messages[1]["content"] = (
@@ -185,6 +204,7 @@ class LlamaCppClient:
                         "fahre mit den Text- und PDF-Referenzen fort.]"
                     )
                     continue
+                # Fallback 2: server rejects json_schema format
                 if use_strict_schema and ("HTTP 400" in err_txt or "HTTP 422" in err_txt):
                     use_strict_schema = False
                     messages[0]["content"] += (
@@ -197,28 +217,49 @@ class LlamaCppClient:
             choices = resp.get("choices") or []
             if not choices:
                 raise LLMError("Leere Antwort vom LLM-Server (keine choices).")
-            content = choices[0].get("message", {}).get("content", "")
+            choice0 = choices[0]
+            finish_reason = choice0.get("finish_reason", "")
+            content = choice0.get("message", {}).get("content", "")
 
-            try:
-                parsed = self._extract_json_object(content)
-                errors = validate_against_schema(parsed, schema, path=schema_name)
-                if not errors:
-                    return parsed
-                last_error = "Schema-Fehler:\n- " + "\n- ".join(errors[:8])
-            except Exception as exc:
-                last_error = f"JSON-Parse-Fehler: {exc}"
+            if finish_reason == "length":
+                last_error = (
+                    f"Antwort wurde bei max_tokens={self.max_tokens} abgeschnitten (finish_reason=length). "
+                    "Formuliere Felder kompakter."
+                )
+            else:
+                try:
+                    parsed = self._extract_json_object(content)
+                    errors = validate_against_schema(parsed, schema, path=schema_name)
+                    if not errors:
+                        return parsed
+                    last_error = "Schema-Fehler:\n- " + "\n- ".join(errors[:8])
+                except Exception as exc:
+                    last_error = f"JSON-Parse-Fehler: {exc}"
 
             if attempt < retries:
-                messages.append({"role": "assistant", "content": content[:2000]})
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": (
-                            f"Deine vorherige JSON-Ausgabe war noch nicht schemakonform:\n{last_error}\n"
-                            "Bitte gib jetzt das vollstaendige, korrigierte JSON-Objekt aus."
-                        ),
-                    }
-                )
+                if finish_reason == "length":
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                "Deine vorherige JSON-Ausgabe war zu lang und wurde abgeschnitten. "
+                                "Bitte gib jetzt das VOLLSTAENDIGE, gueltige JSON-Objekt deutlich kompakter "
+                                "(knappe Feedbacks und kurze Erwartungshorizonte) aus."
+                            ),
+                        }
+                    )
+                else:
+                    messages.append({"role": "assistant", "content": content[:1500]})
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": (
+                                f"Deine vorherige JSON-Ausgabe war noch nicht schemakonform:\n{last_error}\n"
+                                "Bitte gib jetzt ausschliesslich das vollstaendige, syntaktisch gueltige JSON-Objekt aus "
+                                "(achte auf korrekte Kommas und maskierte Anfuehrungszeichen innerhalb von Strings)."
+                            ),
+                        }
+                    )
 
         raise LLMError(
             f"Konnte nach {retries + 1} Versuchen kein gueltiges JSON fuer '{schema_name}' erzeugen. "

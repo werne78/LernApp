@@ -7,6 +7,7 @@ import unittest
 import zlib
 
 from core.config import DEFAULT_ALLOWED_DOMAINS
+from core.llm_client import LlamaCppClient
 from core.reference_parser import extract_text_from_pdf_bytes, parse_reference_attachments
 
 
@@ -52,6 +53,11 @@ class TestReferenceParser(unittest.TestCase):
     def test_expanded_educational_allowlist_contains_key_resources(self) -> None:
         for domain in ("serlo.org", "leifichemie.de", "hanisauland.de", "dhm.de", "lehrplan.ch"):
             self.assertIn(domain, DEFAULT_ALLOWED_DOMAINS)
+
+    def test_extract_json_handles_think_blocks_and_trailing_commas(self) -> None:
+        raw = '<think>Ich nutze Platzhalter {1} und {2}.</think>\n```json\n{"a": 1, "b": [1, 2,],}\n```'
+        parsed = LlamaCppClient._extract_json_object(raw)
+        self.assertEqual(parsed, {"a": 1, "b": [1, 2]})
 
 
 if __name__ == "__main__":
