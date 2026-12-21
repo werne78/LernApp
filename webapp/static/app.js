@@ -3,7 +3,7 @@
 
   let pollTimer = null;
   let allPackages = [];
-  let referenceFiles = []; // { name, mime, size, data_base64 }
+  let referenceFiles = [];
 
   function $(id) { return document.getElementById(id); }
 
@@ -298,6 +298,7 @@
       $("s-timeout").value = cfg.timeout_seconds ?? 300;
       $("s-rev").value = cfg.max_revisions ?? 2;
       $("s-web-default").value = cfg.web_search_mode || "aus";
+      $("s-port").value = cfg.server_port ?? 8766;
       $("s-domains").value = (cfg.allowed_domains || []).join("\n");
       $("f-web").value = cfg.web_search_mode || "aus";
     } catch (_) {}
@@ -402,6 +403,7 @@
             timeout_seconds: parseInt($("s-timeout").value, 10),
             max_revisions: parseInt($("s-rev").value, 10),
             web_search_mode: $("s-web-default").value,
+            server_port: parseInt($("s-port").value, 10) || 8766,
             allowed_domains: domains,
           }),
         });

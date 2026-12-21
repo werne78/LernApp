@@ -29,7 +29,7 @@
 ## Schnellstart
 
 1. **`install.bat` ausführen** – lädt einmalig die lokale Python-3.12-Runtime nach `runtime/python/` (~11 MB), legt `config.json` mit `http://localhost:8080/v1` an und führt die automatisierten Selbsttests aus. Danach kann der gesamte Ordner portabel auf jeden Windows-PC kopiert werden.
-2. **`start.bat` ausführen** – startet die lokale Web-UI über die lokale Python-Runtime unter `http://127.0.0.1:8765` und öffnet sie automatisch im Browser.
+2. **`start.bat` ausführen** – startet die lokale Web-UI fensterlos im Hintergrund über die lokale Python-Runtime unter `http://127.0.0.1:8766` und öffnet sie automatisch im Browser (Port in `config.json` oder im Tab *Einstellungen* änderbar; Beenden über den **Beenden**-Button in der UI oder `stop.bat`).
 3. Im Tab **„1. Neues Lernmaterial“** Thema, Fach, Schuljahr, Schultyp, Lerndauer, Ausgabe-Modus, ggf. Ausschlüsse und Web-Recherche konfigurieren und auf **„Lernmaterial erstellen“** klicken.
 
 ### Alternativ per Kommandozeile (CLI)
@@ -48,7 +48,8 @@ runtime\python\python.exe -m unittest discover -s tests -p "test_*.py" -v
 ```text
 LernApp/
 ├── install.bat              # Portabler Windows-Installer (laedt lokales Python 3.12 + Selbsttest)
-├── start.bat                # Startet die lokale Web-UI mit portabler Python-Runtime
+├── start.bat                # Startet die lokale Web-UI fensterlos auf Port 8766
+├── stop.bat                 # Beendet den lokalen Web-UI-Hintergrundserver
 ├── run_cli.bat              # CLI-Starter mit portabler Python-Runtime
 ├── cli.py                   # Kommandozeilen-Einstieg
 ├── runtime/python/          # Lokale portable Python-3.12-Runtime (durch install.bat angelegt)

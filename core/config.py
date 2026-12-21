@@ -62,7 +62,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "web_search_mode": "aus",
     "allowed_domains": list(DEFAULT_ALLOWED_DOMAINS),
     "server_host": "127.0.0.1",
-    "server_port": 8765,
+    "server_port": 8766,
 }
 
 

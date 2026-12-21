@@ -12,11 +12,15 @@ if not exist "%PYW_EXE%" (
     set "PYW_EXE=pythonw"
 )
 
-REM Pruefen, ob LernApp bereits auf Port 8765 laeuft -> dann nur Browser oeffnen
+REM Port dynamisch aus config.json lesen (Standard: 8766)
+set "APP_PORT=8766"
+for /f %%p in ('powershell -NoProfile -Command "$p=8766; if (Test-Path 'config.json') { try { $c = Get-Content 'config.json' -Raw | ConvertFrom-Json; if ($c.server_port) { $p = [int]$c.server_port } } catch {} }; $p"') do set "APP_PORT=%%p"
+
+REM Pruefen, ob LernApp bereits auf dem konfigurierten Port laeuft -> dann nur Browser oeffnen
 powershell -NoProfile -WindowStyle Hidden -Command ^
-    "try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8765/api/config' -TimeoutSec 1 -UseBasicParsing; exit 0 } catch { exit 1 }"
+    "try { $r = Invoke-WebRequest -Uri 'http://127.0.0.1:%APP_PORT%/api/config' -TimeoutSec 1 -UseBasicParsing; exit 0 } catch { exit 1 }"
 if not errorlevel 1 (
-    start "" "http://127.0.0.1:8765"
+    start "" "http://127.0.0.1:%APP_PORT%"
     exit /b 0
 )
 

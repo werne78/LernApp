@@ -348,7 +348,7 @@ def make_handler(job_manager: JobManager):
 
 def create_server(
     host: str = "127.0.0.1",
-    port: int = 8765,
+    port: int = 8766,
     output_root: Path | None = None,
     config_path: Path = CONFIG_PATH,
 ) -> tuple[ThreadingHTTPServer, JobManager]:
@@ -361,7 +361,7 @@ def main() -> int:
     cfg = load_config()
     parser = argparse.ArgumentParser(description="Startet die lokale LernApp Web-UI.")
     parser.add_argument("--host", default=cfg.get("server_host", "127.0.0.1"))
-    parser.add_argument("--port", type=int, default=int(cfg.get("server_port", 8765)))
+    parser.add_argument("--port", type=int, default=int(cfg.get("server_port", 8766)))
     parser.add_argument("--no-browser", action="store_true", help="Browser nicht automatisch oeffnen")
     args = parser.parse_args()
 

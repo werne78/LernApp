@@ -244,6 +244,10 @@
               <option value="offen">Offen (SSRF-geschuetzt)</option>
             </select>
           </div>
+          <div class="field">
+            <label for="s-port">Web-UI Port (Neustart erforderlich)</label>
+            <input id="s-port" type="number" min="1024" max="65535" value="8766">
+          </div>
           <div class="field span-2">
             <label for="s-domains">Bildungs-Allowlist (eine Domain pro Zeile)</label>
             <textarea id="s-domains" rows="8"></textarea>
